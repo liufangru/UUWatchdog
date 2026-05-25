@@ -1,4 +1,4 @@
-# åœç”¨/å–æ¶ˆè‡ªåŠ¨å®ˆæŠ¤
+# Í£ÓÃ/È¡Ïû×Ô¶¯ÊØ»¤
 $taskName = "UU GameViewer Watchdog"
 
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
@@ -6,9 +6,9 @@ $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($task) {
     Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-    Write-Host "UU å®ˆæŠ¤ä»»åŠ¡å·²åœæ­¢å¹¶åˆ é™¤ã€‚" -ForegroundColor Green
+    Write-Host "UU ÊØ»¤ÈÎÎñÒÑÍ£Ö¹²¢É¾³ı¡£" -ForegroundColor Green
 } else {
-    Write-Host "æœªæ‰¾åˆ°ä»»åŠ¡ï¼š$taskNameï¼Œå¯èƒ½å·²ç»å–æ¶ˆè¿‡äº†ã€‚" -ForegroundColor Yellow
+    Write-Host "Î´ÕÒµ½ÈÎÎñ£º$taskName£¬¿ÉÄÜÒÑ¾­È¡Ïû¹ıÁË¡£" -ForegroundColor Yellow
 }
 
-Write-Host "æ³¨æ„ï¼šæ­¤è„šæœ¬åªå–æ¶ˆè‡ªåŠ¨å®ˆæŠ¤ä»»åŠ¡ï¼Œä¸ä¼šåˆ é™¤ä½ çš„è„šæœ¬å­˜æ¡£æ–‡ä»¶ã€‚"
+Write-Host "×¢Òâ£º´Ë½Å±¾Ö»È¡Ïû×Ô¶¯ÊØ»¤ÈÎÎñ£¬²»»áÉ¾³ıÄãµÄ½Å±¾´æµµÎÄ¼ş¡£"
