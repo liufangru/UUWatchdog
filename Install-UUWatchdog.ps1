@@ -1,76 +1,60 @@
-$ErrorActionPreference = "Stop"
-
-$taskName = "UU GameViewer Watchdog"
-
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$watchScript = Join-Path $scriptDir "UUWatcherLoop.ps1"
-
-Write-Host ""
-Write-Host "µ±Ç°½Å±¾Ä¿Â¼£º" -ForegroundColor Cyan
-Write-Host $scriptDir
-
-if (-not (Test-Path $watchScript)) {
-    Write-Host ""
-    Write-Host "Î´ÕÒµ½ UUWatcherLoop.ps1" -ForegroundColor Red
-    exit 1
-}
-
-# Ê¹ÓÃÍêÕû powershell.exe Â·¾¶
-$powershellPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-
-$action = New-ScheduledTaskAction `
-    -Execute $powershellPath `
-    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$watchScript`""
-
-# µÇÂ¼Ê±´¥·¢
-$trigger = New-ScheduledTaskTrigger -AtLogOn
-
-# ¸ßÈ¨ÏŞ principal
-$principal = New-ScheduledTaskPrincipal `
-    -UserId "$env:USERDOMAIN\$env:USERNAME" `
-    -LogonType Interactive `
-    -RunLevel Highest
-
-# ÉèÖÃ
-$settings = New-ScheduledTaskSettingsSet `
-    -AllowStartIfOnBatteries `
-    -DontStopIfGoingOnBatteries `
-    -StartWhenAvailable `
-    -MultipleInstances IgnoreNew
-
-# ÎŞÏŞÔËĞĞ
-$settings.ExecutionTimeLimit = "PT0S"
-
-Write-Host ""
-Write-Host "ÕıÔÚ´´½¨ÈÎÎñ¼Æ»®..." -ForegroundColor Yellow
+ï»¿#Requires -RunAsAdministrator
+$ErrorActionPreference = 'Stop'
+$taskName = 'UU GameViewer Watchdog'
+$taskPath = '\'
+$watchScript = Join-Path $PSScriptRoot 'UUWatcherLoop.ps1'
+$powershellPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 try {
+    if (-not (Test-Path -LiteralPath $watchScript -PathType Leaf)) {
+        throw "æ‰¾ä¸åˆ°å®ˆæŠ¤è„šæœ¬ï¼š$watchScript"
+    }
 
-    Register-ScheduledTask `
-        -TaskName $taskName `
-        -Action $action `
-        -Trigger $trigger `
-        -Principal $principal `
-        -Settings $settings `
-        -Description "Restart UU GameViewer if closed" `
-        -Force
+    # ä½¿ç”¨è®¡åˆ’ä»»åŠ¡å®é™…è°ƒç”¨çš„ PowerShell æ£€æŸ¥è„šæœ¬è§£æã€‚
+    $env:UUWatchdogScriptToCheck = $watchScript
+    try {
+        & $powershellPath -NoProfile -NonInteractive -Command '
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile(
+                $env:UUWatchdogScriptToCheck, [ref]$null, [ref]$parseErrors)
+            if ($parseErrors) {
+                $parseErrors | ForEach-Object { Write-Error $_.Message }
+                exit 1
+            }
+        '
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Windows PowerShell æ— æ³•è§£æå®ˆæŠ¤è„šæœ¬ã€‚'
+        }
+    } finally {
+        Remove-Item Env:\UUWatchdogScriptToCheck
+    }
 
-    Write-Host ""
-    Write-Host "ÈÎÎñ´´½¨³É¹¦£¡" -ForegroundColor Green
+    $action = New-ScheduledTaskAction -Execute $powershellPath `
+        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$watchScript`"" `
+        -WorkingDirectory $PSScriptRoot
+    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" `
+        -LogonType Interactive -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
 
-    Start-ScheduledTask -TaskName $taskName
+    $task = Register-ScheduledTask -TaskName $taskName -TaskPath $taskPath `
+        -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
+        -Description 'Restart UU GameViewer if closed' -Force
+    if ($task.State -in 'Running', 'Queued') {
+        Stop-ScheduledTask -InputObject $task
+    }
+    Start-ScheduledTask -InputObject $task
 
-    Write-Host ""
-    Write-Host "ÈÎÎñÒÑÆô¶¯£º" -ForegroundColor Green
-    Write-Host $taskName -ForegroundColor Cyan
-}
-catch {
-
-    Write-Host ""
-    Write-Host "ÈÎÎñ´´½¨Ê§°Ü£º" -ForegroundColor Red
-    Write-Host $_.Exception.Message -ForegroundColor Yellow
-
-    Write-Host ""
-    Write-Host "ÏêÏ¸´íÎó£º" -ForegroundColor Red
-    $_ | Format-List * -Force
+    # Start-ScheduledTask å‘å‡ºå¯åŠ¨è¯·æ±‚åä¼šç«‹å³è¿”å›ã€‚
+    Start-Sleep -Seconds 3
+    $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
+    if ($task.State -ne 'Running') {
+        $info = Get-ScheduledTaskInfo -InputObject $task
+        throw "ä»»åŠ¡çŠ¶æ€ä¸º $($task.State)ï¼Œæœ€è¿‘æ‰§è¡Œç»“æœä¸º $($info.LastTaskResult)ã€‚"
+    }
+    Write-Host "ä»»åŠ¡å·²å¯åŠ¨ï¼š$taskName" -ForegroundColor Green
+} catch {
+    Write-Error "å®‰è£…æˆ–å¯åŠ¨ UU å®ˆæŠ¤ä»»åŠ¡å¤±è´¥ï¼š$($_.Exception.Message)" -ErrorAction Continue
+    exit 1
 }

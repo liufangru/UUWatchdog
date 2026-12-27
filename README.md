@@ -72,6 +72,8 @@ C:\Program Files\Netease\GameViewer\GameViewer.exe
 
 它由任务计划程序自动调用。
 
+启动、重启请求和启动失败记录在当前用户的 `%LOCALAPPDATA%\UUWatchdog\UUWatchdog.log`。
+
 ---
 
 ## Uninstall-UUWatchdog.ps1
@@ -144,9 +146,7 @@ powershell.exe -ExecutionPolicy Bypass -File ".\Install-UUWatchdog.ps1"
 成功后会显示：
 
 ```text
-任务创建成功！
-任务已启动：
-UU GameViewer Watchdog
+任务已启动：UU GameViewer Watchdog
 ```
 
 ---
@@ -170,7 +170,7 @@ State    : Running
 
 # 卸载方法
 
-进入脚本目录：
+在管理员 PowerShell 中进入脚本目录：
 
 ```powershell
 cd "C:\Program Files\Netease\GameViewer\UUWatchdog"
@@ -293,7 +293,7 @@ Get-ScheduledTask : 找不到任何“TaskName”
 
 - 使用管理员 PowerShell
 - 重新运行 Install-UUWatchdog.ps1
-- 确认脚本编码为 UTF-8
+- 确认 .ps1 文件采用带 BOM 的 UTF-8 编码
 
 ---
 
@@ -314,7 +314,7 @@ Get-ScheduledTask : 找不到任何“TaskName”
 推荐：
 
 - 使用 VS Code
-- 保存为 UTF-8 编码
+- 将 .ps1 文件保存为带 BOM 的 UTF-8 编码，确保 Windows PowerShell 5.1 正确读取中文
 
 不要使用：
 

@@ -1,14 +1,35 @@
-# Í£ÓÃ/È¡Ïû×Ô¶¯ÊØ»¤
-$taskName = "UU GameViewer Watchdog"
+ï»¿#Requires -RunAsAdministrator
+$ErrorActionPreference = 'Stop'
+$taskName = 'UU GameViewer Watchdog'
+$taskPath = '\'
 
-$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+try {
+    try {
+        $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
+    } catch {
+        if ($_.FullyQualifiedErrorId -ne 'CmdletizationQuery_NotFound,Get-ScheduledTask') {
+            throw
+        }
+        Write-Host 'å®ˆæŠ¤ä»»åŠ¡å·²ä¸å­˜åœ¨ã€‚' -ForegroundColor Yellow
+        exit 0
+    }
 
-if ($task) {
-    Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-    Write-Host "UU ÊØ»¤ÈÎÎñÒÑÍ£Ö¹²¢É¾³ı¡£" -ForegroundColor Green
-} else {
-    Write-Host "Î´ÕÒµ½ÈÎÎñ£º$taskName£¬¿ÉÄÜÒÑ¾­È¡Ïû¹ıÁË¡£" -ForegroundColor Yellow
+    if ($task.State -in 'Running', 'Queued') {
+        Stop-ScheduledTask -InputObject $task
+    }
+    Unregister-ScheduledTask -InputObject $task -Confirm:$false
+
+    try {
+        $null = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
+        throw 'è®¡åˆ’ä»»åŠ¡ä»ç„¶å­˜åœ¨ã€‚'
+    } catch {
+        if ($_.FullyQualifiedErrorId -ne 'CmdletizationQuery_NotFound,Get-ScheduledTask') {
+            throw
+        }
+    }
+
+    Write-Host 'UU å®ˆæŠ¤ä»»åŠ¡å·²åˆ é™¤ã€‚è„šæœ¬æ–‡ä»¶å·²ä¿ç•™ã€‚' -ForegroundColor Green
+} catch {
+    Write-Error "å¸è½½ UU å®ˆæŠ¤ä»»åŠ¡å¤±è´¥ï¼š$($_.Exception.Message)" -ErrorAction Continue
+    exit 1
 }
-
-Write-Host "×¢Òâ£º´Ë½Å±¾Ö»È¡Ïû×Ô¶¯ÊØ»¤ÈÎÎñ£¬²»»áÉ¾³ıÄãµÄ½Å±¾´æµµÎÄ¼ş¡£"
