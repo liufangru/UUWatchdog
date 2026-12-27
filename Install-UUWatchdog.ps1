@@ -6,43 +6,43 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $watchScript = Join-Path $scriptDir "UUWatcherLoop.ps1"
 
 Write-Host ""
-Write-Host "µ±Ç°½Å±¾Ä¿Â¼£º" -ForegroundColor Cyan
+Write-Host "å½“å‰è„šæœ¬ç›®å½•ï¼š" -ForegroundColor Cyan
 Write-Host $scriptDir
 
 if (-not (Test-Path $watchScript)) {
     Write-Host ""
-    Write-Host "Î´ÕÒµ½ UUWatcherLoop.ps1" -ForegroundColor Red
+    Write-Host "æœªæ‰¾åˆ° UUWatcherLoop.ps1" -ForegroundColor Red
     exit 1
 }
 
-# Ê¹ÓÃÍêÕû powershell.exe Â·¾¶
+# ä½¿ç”¨å®Œæ•´ powershell.exe è·¯å¾„
 $powershellPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 
 $action = New-ScheduledTaskAction `
     -Execute $powershellPath `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$watchScript`""
 
-# µÇÂ¼Ê±´¥·¢
+# ç™»å½•æ—¶è§¦å‘
 $trigger = New-ScheduledTaskTrigger -AtLogOn
 
-# ¸ßÈ¨ÏŞ principal
+# åœ¨å½“å‰ç”¨æˆ·çš„äº¤äº’å¼ä¼šè¯ä¸­è¿è¡Œï¼›é¿å…ä¸æ‰‹åŠ¨å¯åŠ¨çš„æ™®é€šæƒé™ UU ä¸ä¸€è‡´
 $principal = New-ScheduledTaskPrincipal `
     -UserId "$env:USERDOMAIN\$env:USERNAME" `
     -LogonType Interactive `
-    -RunLevel Highest
+    -RunLevel Limited
 
-# ÉèÖÃ
+# è®¾ç½®
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
     -MultipleInstances IgnoreNew
 
-# ÎŞÏŞÔËĞĞ
+# æ— é™è¿è¡Œ
 $settings.ExecutionTimeLimit = "PT0S"
 
 Write-Host ""
-Write-Host "ÕıÔÚ´´½¨ÈÎÎñ¼Æ»®..." -ForegroundColor Yellow
+Write-Host "æ­£åœ¨åˆ›å»ºä»»åŠ¡è®¡åˆ’..." -ForegroundColor Yellow
 
 try {
 
@@ -56,21 +56,22 @@ try {
         -Force
 
     Write-Host ""
-    Write-Host "ÈÎÎñ´´½¨³É¹¦£¡" -ForegroundColor Green
+    Write-Host "ä»»åŠ¡åˆ›å»ºæˆåŠŸï¼" -ForegroundColor Green
 
     Start-ScheduledTask -TaskName $taskName
 
     Write-Host ""
-    Write-Host "ÈÎÎñÒÑÆô¶¯£º" -ForegroundColor Green
+    Write-Host "ä»»åŠ¡å·²å¯åŠ¨ï¼š" -ForegroundColor Green
     Write-Host $taskName -ForegroundColor Cyan
 }
 catch {
 
     Write-Host ""
-    Write-Host "ÈÎÎñ´´½¨Ê§°Ü£º" -ForegroundColor Red
+    Write-Host "ä»»åŠ¡åˆ›å»ºå¤±è´¥ï¼š" -ForegroundColor Red
     Write-Host $_.Exception.Message -ForegroundColor Yellow
 
     Write-Host ""
-    Write-Host "ÏêÏ¸´íÎó£º" -ForegroundColor Red
+    Write-Host "è¯¦ç»†é”™è¯¯ï¼š" -ForegroundColor Red
     $_ | Format-List * -Force
+    exit 1
 }
