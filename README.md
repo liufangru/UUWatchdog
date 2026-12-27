@@ -44,7 +44,7 @@ UUWatchdog\
 
 - 创建 Windows 任务计划
 - 设置为“用户登录后自动启动”
-- 后台隐藏运行守护脚本
+- 后台隐藏运行守护脚本（交互式普通用户权限）
 - 自动启动任务
 
 安装后：
@@ -60,12 +60,12 @@ UUWatchdog\
 
 功能：
 
-- 每隔 10 秒检查一次 UU 是否运行
+- 每隔 10 秒检查一次 UU 主程序（按完整路径识别，不将根目录启动器误判为主程序）是否运行
 - 如果发现 UU 被关闭
 - 自动重新启动：
 
 ```text
-C:\Program Files\Netease\GameViewer\GameViewer.exe
+C:\Program Files\Netease\GameViewer\bin\GameViewer.exe
 ```
 
 脚本本身不会自动注册到系统。
@@ -176,7 +176,7 @@ State    : Running
 cd "C:\Program Files\Netease\GameViewer\UUWatchdog"
 ```
 
-执行：
+请先以管理员身份打开 PowerShell，再执行：
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File ".\Uninstall-UUWatchdog.ps1"
@@ -447,3 +447,19 @@ UU 属于图形界面程序。
 - 绕过用户知情
 
 使用者需自行承担风险。
+
+---
+
+# 单实例与启动路径说明
+
+经用户在 Windows 上测试，反复启动 `C:\Program Files\Netease\GameViewer\bin\GameViewer.exe` 不再累积主程序实例。
+因此守护脚本以 `bin\GameViewer.exe` 作为**启动与进程路径检测目标**，不再使用根目录的同名启动器。
+
+- 通过完整可执行文件路径检测，避免把根目录启动器当成正在运行的主程序。
+- 启动前再次检查、启动后保留 30 秒宽限期，以降低重复启动风险。
+- 无法读取其他同名进程路径时保守地不启动，避免误建实例。
+- 计划任务改用交互式普通用户权限（`RunLevel Limited`），减少与手工启动权限不同的问题。
+- UU 更新可能改变安装路径或单实例行为，应在目标机器上重新验证。
+- 本项目是守护而非窗口唤醒器；若主程序仍在运行，不应再次启动它。
+
+升级已有安装：先以管理员权限停止或卸载旧任务，替换脚本文件，然后重新运行 `Install-UUWatchdog.ps1`。避免两个守护实例同时运行。
