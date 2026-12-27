@@ -1,14 +1,31 @@
-# Í£ÓÃ/È¡Ïû×Ô¶¯ÊØ»¤
+$ErrorActionPreference = "Stop"
 $taskName = "UU GameViewer Watchdog"
 
-$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-
-if ($task) {
-    Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-    Write-Host "UU ÊØ»¤ÈÎÎñÒÑÍ£Ö¹²¢É¾³ı¡£" -ForegroundColor Green
-} else {
-    Write-Host "Î´ÕÒµ½ÈÎÎñ£º$taskName£¬¿ÉÄÜÒÑ¾­È¡Ïû¹ıÁË¡£" -ForegroundColor Yellow
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "è¯·ä»¥ç®¡ç†å‘˜èº«ä»½è¿è¡Œ PowerShell åå¸è½½ã€‚" -ForegroundColor Red
+    exit 1
 }
 
-Write-Host "×¢Òâ£º´Ë½Å±¾Ö»È¡Ïû×Ô¶¯ÊØ»¤ÈÎÎñ£¬²»»áÉ¾³ıÄãµÄ½Å±¾´æµµÎÄ¼ş¡£"
+try {
+    $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    if (-not $task) {
+        Write-Host "æœªæ‰¾åˆ°ä»»åŠ¡ï¼š$taskNameï¼Œå¯èƒ½å·²ç»å¸è½½ã€‚" -ForegroundColor Yellow
+        exit 0
+    }
+
+    if ($task.State -eq "Running") {
+        Stop-ScheduledTask -TaskName $taskName -ErrorAction Stop
+    }
+    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop
+    $remaining = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    if ($remaining) {
+        throw "ä»»åŠ¡ä»ç„¶å­˜åœ¨ï¼Œåˆ é™¤æœªå®Œæˆã€‚"
+    }
+    Write-Host "UU å®ˆæŠ¤ä»»åŠ¡å·²æˆåŠŸåˆ é™¤ã€‚" -ForegroundColor Green
+    Write-Host "æ³¨æ„ï¼šä»…å–æ¶ˆè®¡åˆ’ä»»åŠ¡ï¼Œä¸åˆ é™¤è„šæœ¬æ–‡ä»¶ã€‚"
+} catch {
+    Write-Host ("å¸è½½å¤±è´¥ï¼š" + $_.Exception.Message) -ForegroundColor Red
+    exit 1
+}
